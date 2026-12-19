@@ -1,0 +1,48 @@
+# Bible API
+
+Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET routes for books, chapters, and verses, such as `/books/genesis/chapters/1/verses/1`.
+
+- `GET /books` lists books in dataset order, Old Testament first. Include each book's slug, display name, testament, and chapter count.
+- `GET /books/{book}/chapters` lists a book's chapter numbers in source order.
+
+## Coding style
+
+- Keep code concise and readable. Use descriptive names and straightforward control flow. Add abstractions only when they make the code easier to understand or maintain.
+- Use Biome for linting and automatic formatting. Format changed code and run the project's Biome checks before completing code changes.
+- Write tests for new and changed behavior. Apply the same readability, linting, and formatting guidelines to test code as to application code. Run the relevant tests before completing code changes.
+
+## Documentation
+
+- Keep `README.md` concise and user-friendly. Briefly explain what the API does, show a copy-pasteable quick-start request, and list the endpoints with short examples. Keep examples current when routes or responses change.
+
+## Datasets
+
+- Fetch Bible data from [ivandustin/bible](https://github.com/ivandustin/bible) through the GitHub API.
+- The Old Testament is in Hebrew under `data/old/`. The New Testament is in Greek under `data/new/`.
+- Each book is a UTF-8 CSV with the columns `chapter,verse,word`. Reconstruct verses by joining words in CSV row order. Preserve the source's chapter and verse numbers, including gaps. Book filename numbers restart in each testament.
+- Use [google-research/url-nlp](https://github.com/google-research/url-nlp) as the language dataset.
+- Expose `GET /languages` to list the supported translation languages. Include each language's code and display name.
+
+## Translation
+
+- Expose `GET /books/{book}/chapters/{chapter}/translations/{language}`. Use the canonical language code from `GET /languages` as the path parameter.
+- Use the OpenAI API to translate one full chapter at a time into the requested language. The translation unit is a chapter and target language.
+- Translate each chapter from the original Hebrew or Greek into English first. Reuse that English chapter as the input for every other target language.
+- Read the OpenAI API key from the `OPENAI` environment variable. Configure it as a Cloudflare secret.
+- Use simple, modern words and natural phrasing in the target language. Preserve the source meaning and verse numbering.
+
+## Word alignment
+
+- Expose word alignment through `GET /books/{book}/chapters/{chapter}/translations/{language}/alignment`.
+- Fetch the chapter translation from this API's translation endpoint for the requested book, chapter, and target language. Align the translated text returned by that endpoint.
+- Map each translated word to its corresponding Hebrew or Greek source word or words by position within the verse. Use an empty mapping for translated words added for grammar when they have no direct source counterpart.
+
+## Lexicon
+
+- Provide a REST endpoint for looking up Hebrew and Greek words. A lexicon entry includes the lemma (dictionary form), meanings, and etymology when known.
+
+## Caching
+
+- Cache successful responses across all endpoints with Cloudflare Tiered Cache. Treat shared-cache responses as effectively permanent by setting a long `s-maxage`.
+- Set browser freshness to one hour with `Cache-Control: public, max-age=3600, s-maxage=31536000`. Configure Cloudflare Browser Cache TTL to **Respect Existing Headers**.
+- Use Cloudflare's managed cache storage as the final tier. The application uses no direct R2 integration.
