@@ -58,3 +58,15 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 - Cache successful responses across all endpoints with Cloudflare Tiered Cache. Treat shared-cache responses as effectively permanent by setting a long `s-maxage`.
 - Set browser freshness to one hour with `Cache-Control: public, max-age=3600, s-maxage=31536000`. Configure Cloudflare Browser Cache TTL to **Respect Existing Headers**.
 - Use Cloudflare's managed cache storage as the final tier. The application uses no direct R2 integration.
+
+## Public access and rate limiting
+
+- Launch with public access and no API keys. Use a Cloudflare WAF per-IP rate limit across public endpoints, including cache hits. Tune the limit using observed traffic.
+- Validate request parameters before generation. Coalesce concurrent cache misses for the same result and enforce a shared budget across Cloudflare locations before each OpenAI call, including calls for intermediate English translations. Use a Durable Object to coordinate the budget.
+- When generation exceeds the budget, return `429 Too Many Requests` with `Cache-Control: no-store` and include `Retry-After` when the retry time is known. Continue serving cached responses within the public rate limit.
+
+## Local development
+
+- Run the Worker and its generation-budget Durable Object locally with `npx wrangler dev`.
+- Mock OpenAI in automated tests. Use a small local generation budget to verify `429` responses. For live OpenAI testing, set `OPENAI` in an untracked `.dev.vars` file.
+- Verify cache headers locally. Verify Cloudflare WAF per-IP rate limiting and Tiered Cache behavior on a deployed staging hostname.
