@@ -10,6 +10,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 ## Coding style
 
 - Keep code concise and readable. Use descriptive names and straightforward control flow. Add abstractions only when they make the code easier to understand or maintain.
+- Use functional programming. Prefer pure functions for data transformations, keep data immutable by default, and keep side effects at I/O boundaries.
 - Use Biome for linting and automatic formatting. Format changed code and run the project's Biome checks before completing code changes.
 - Write tests for new and changed behavior. Apply the same readability, linting, and formatting guidelines to test code as to application code. Run the relevant tests before completing code changes.
 
