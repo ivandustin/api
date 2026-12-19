@@ -4,6 +4,8 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 - `GET /books` lists books in dataset order, Old Testament first. Include each book's slug, display name, testament, and chapter count.
 - `GET /books/{book}/chapters` lists a book's chapter numbers in source order.
+- `GET /languages/{language}/books` lists books with localized display names and the same slugs as `GET /books`.
+- Use `/languages/{language}` for localized resources. Use the canonical target language codes from `GET /languages`. Serve original Hebrew and Greek text under `/books/...`.
 
 ## Coding style
 
@@ -25,7 +27,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 ## Translation
 
-- Expose `GET /books/{book}/chapters/{chapter}/translations/{language}`. Use the canonical language code from `GET /languages` as the path parameter.
+- Expose `GET /languages/{language}/books/{book}/chapters/{chapter}` for chapter translations.
 - Use the OpenAI API to translate one full chapter at a time into the requested language. The translation unit is a chapter and target language.
 - Translate each chapter from the original Hebrew or Greek into English first. Reuse that English chapter as the input for every other target language.
 - Read the OpenAI API key from the `OPENAI` environment variable. Configure it as a Cloudflare secret.
@@ -34,13 +36,14 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 ## Word alignment
 
-- Expose word alignment through `GET /books/{book}/chapters/{chapter}/translations/{language}/alignment`.
+- Expose word alignment through `GET /languages/{language}/books/{book}/chapters/{chapter}/alignment`.
 - Fetch the chapter translation from this API's translation endpoint for the requested book, chapter, and target language. Align the translated text returned by that endpoint.
 - Map each translated word to its corresponding Hebrew or Greek source word or words by position within the verse. Use an empty mapping for translated words added for grammar when they have no direct source counterpart.
 
 ## Lexicon
 
 - Provide a REST endpoint for looking up Hebrew and Greek words. A lexicon entry includes the lemma (dictionary form), meanings, and etymology when known.
+- Expose localized entries at `GET /languages/{language}/lexicon/{sourceLanguage}/{lemma}`. Use `he` for Hebrew and `grc` for Greek. Translate explanations from the English entry and preserve original forms and source references.
 
 ## Caching
 
