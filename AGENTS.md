@@ -36,6 +36,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 - Use the OpenAI API to translate one full chapter at a time into the requested language. The translation unit is a chapter and target language.
 - Translate each chapter from the original Hebrew or Greek into English first. Reuse that English chapter as the input for every other target language.
 - Read the OpenAI API key from the `OPENAI` environment variable. Configure it as a Cloudflare secret.
+- Read the OpenAI model from `MODEL` and the reasoning effort from `EFFORT`. Use these environment variables for all OpenAI requests.
 - Always use OpenAI Structured Outputs with an explicit JSON Schema for model responses, including translations, word alignment, and lexicon entries.
 - Use simple, modern words and natural phrasing in the target language. Preserve the source meaning and verse numbering.
 
