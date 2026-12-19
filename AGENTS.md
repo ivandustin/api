@@ -43,6 +43,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 - Expose word alignment through `GET /languages/{language}/books/{book}/chapters/{chapter}/alignment`.
 - Fetch the chapter translation from this API's translation endpoint for the requested book, chapter, and target language. Align the translated text returned by that endpoint.
+- Align the final target-language text directly to the original Hebrew or Greek. For non-English alignment, include the same English chapter used to generate the translation as context, paired by verse number. For English alignment, include the English text once as the target.
 - Map each translated word to its corresponding Hebrew or Greek source word or words by position within the verse. Use an empty mapping for translated words added for grammar when they have no direct source counterpart.
 
 ## Lexicon
