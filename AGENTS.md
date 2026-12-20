@@ -51,7 +51,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 ## Lexicon
 
 - Provide a REST endpoint for looking up Hebrew and Greek words. A lexicon entry includes the lemma (dictionary form), meanings, and etymology when known.
-- Expose localized entries at `GET /languages/{language}/lexicon/{sourceLanguage}/{lemma}`. Use `he` for Hebrew and `grc` for Greek. Translate explanations from the English entry and preserve original forms and source references.
+- Expose localized entries at `GET /languages/{language}/lexicon/{word}`. Infer Hebrew or Greek from the word's script and accept only word forms attested in the corresponding original-text dataset. Return `404 Not Found` for unattested forms before making any OpenAI call. The entry gives the dictionary form of the attested word. Translate explanations from the English entry and preserve original forms and source references.
 
 ## Caching
 
