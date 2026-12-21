@@ -104,6 +104,7 @@ test("uses the English translation endpoint as the source for another language",
     chapter: 1,
     language: "es",
     verses: spanishVerses,
+    englishVerses,
   });
   assert.deepEqual(
     upstream.mock.calls.map(({ arguments: [url] }) => url),

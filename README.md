@@ -1,6 +1,6 @@
 # Bible API
 
-A Hono API for original Hebrew and Greek Bible text and chapter translations on Cloudflare Workers.
+A Hono API for original Hebrew and Greek Bible text and chapter translations and word alignments on Cloudflare Workers.
 
 ## Quick start
 
@@ -17,7 +17,7 @@ In another terminal, fetch Genesis chapter 1.
 curl -fsS http://localhost:8787/books/genesis/chapters/1
 ```
 
-To try translations locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
+To try translations and alignment locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
 
 ## Endpoints
 
@@ -26,7 +26,8 @@ To try translations locally, set `OPENAI` in an untracked `.dev.vars` file befor
 - `GET /books/genesis/chapters` lists chapter numbers in source order, such as `[1, 2, 3, …]`.
 - `GET /books/genesis/chapters/1` returns the book slug, chapter number, source language (`he` or `grc`), and numbered verses with their original text.
 - `GET /languages` returns an array of canonical language codes and English display names, such as `{"code":"en","name":"English"}`.
-- `GET /languages/es/books/genesis/chapters/1` returns numbered verses translated into Spanish. Choose a canonical code from `GET /languages`. The API uses the English chapter as the source for other languages.
+- `GET /languages/es/books/genesis/chapters/1` returns numbered verses translated into Spanish. Choose a canonical code from `GET /languages`. Non-English responses include the English source in `englishVerses`.
+- `GET /languages/es/books/genesis/chapters/1/alignment` aligns Spanish words directly to the original Hebrew. Each verse contains the translated `text`, the original `sourceWords`, and translated `words` with their zero-based `sourcePositions`. A word added for grammar can have `"sourcePositions":[]`. The response also includes `sourceLanguage` (`he` or `grc`).
 
 Book and chapter routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
 

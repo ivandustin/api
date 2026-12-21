@@ -1,8 +1,9 @@
-export type TranslationEnv = {
-  Bindings: { OPENAI?: string; MODEL?: string; EFFORT?: string };
-};
+import {
+  generate as generateOutput,
+  type OpenAIEnv,
+} from "../../../openai/generate.ts";
 
-type Verse = { verse: number; text: string };
+export type Verse = { verse: number; text: string };
 
 export type Chapter = {
   language: "he" | "grc" | "en";
@@ -29,55 +30,21 @@ const schema = {
 };
 
 export async function translate(
-  { OPENAI, MODEL, EFFORT }: Required<TranslationEnv["Bindings"]>,
+  bindings: Required<OpenAIEnv["Bindings"]>,
   source: Chapter,
   target: { code: string; name: string },
 ) {
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENAI}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      reasoning: { effort: EFFORT },
-      store: false,
-      instructions: [
-        `Translate this full Bible chapter from ${sourceNames[source.language]} into ${target.name} (${target.code}).`,
-        "Translate only the verse text. Use simple, modern words and natural phrasing while preserving the meaning.",
-        "Return one translation per verse with its original number, in the same order.",
-      ].join(" "),
-      input: JSON.stringify(source.verses),
-      text: {
-        format: {
-          type: "json_schema",
-          name: "chapter_translation",
-          strict: true,
-          schema,
-        },
-      },
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(`OpenAI returned HTTP ${response.status}`);
-  }
-
-  const result = await response.json<{
-    status: string;
-    output: { type: string; content?: { type: string; text?: string }[] }[];
-  }>();
-  const content = result.output.find(({ type }) => type === "message")?.content;
-  const output = content?.find(({ type }) => type === "output_text")?.text;
-  if (
-    result.status !== "completed" ||
-    !output ||
-    content?.some(({ type }) => type === "refusal")
-  ) {
-    throw new Error("OpenAI did not return a completed translation");
-  }
-
-  const { verses }: { verses: Verse[] } = JSON.parse(output);
+  const { verses } = await generateOutput<{ verses: Verse[] }>(
+    bindings,
+    "chapter_translation",
+    schema,
+    [
+      `Translate this full Bible chapter from ${sourceNames[source.language]} into ${target.name} (${target.code}).`,
+      "Translate only the verse text. Use simple, modern words and natural phrasing while preserving the meaning.",
+      "Return one translation per verse with its original number, in the same order.",
+    ].join(" "),
+    source.verses,
+  );
   if (
     !Array.isArray(verses) ||
     verses.length !== source.verses.length ||
