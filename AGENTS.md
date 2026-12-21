@@ -1,10 +1,10 @@
 # Bible API
 
-Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET routes for books, chapters, and verses, such as `/books/genesis/chapters/1/verses/1`.
+Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET routes for books and chapters, such as `/books/genesis/chapters/1`.
 
 - `GET /books` lists books in dataset order, Old Testament first. Include each book's slug, display name, testament, and chapter count.
 - `GET /books/{book}/chapters` lists a book's chapter numbers in source order.
-- Translate only biblical text. Use the optional `language` query parameter on chapter and verse text endpoints to select a translation using a canonical code from `GET /languages`. Without `language`, serve the original Hebrew or Greek text, as appropriate for the book. Reject empty or unsupported `language` values before generation.
+- Translate only biblical text. Use the top-level `/languages/{language}` resource to select a translation using a canonical code from `GET /languages`. Serve the original Hebrew or Greek text, as appropriate for the book, at `GET /books/{book}/chapters/{chapter}`. Reject missing or unsupported language codes on translation and alignment routes before generation.
 
 ## Coding style
 
@@ -31,7 +31,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 ## Translation
 
-- Expose `GET /books/{book}/chapters/{chapter}?language={language}` for chapter translations. For `GET /books/{book}/chapters/{chapter}/verses/{verse}?language={language}`, return the requested verse from the same full-chapter translation.
+- Expose `GET /languages/{language}/books/{book}/chapters/{chapter}` for chapter translations.
 - Use the OpenAI API to translate one full chapter at a time into the requested language. The translation unit is a chapter and target language.
 - Translate each chapter from the original Hebrew or Greek into English first. Reuse that English chapter as the input for every other target language.
 - Read the OpenAI API key from the `OPENAI` environment variable. Configure it as a Cloudflare secret.
@@ -42,7 +42,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 ## Word alignment
 
-- Expose word alignment through `GET /books/{book}/chapters/{chapter}/alignment?language={language}`. Require `language` because alignment needs a target translation.
+- Expose word alignment through `GET /languages/{language}/books/{book}/chapters/{chapter}/alignment`. Require `language` because alignment needs a target translation.
 - Fetch the chapter translation from this API's translation endpoint for the requested book, chapter, and target language. Align the translated text returned by that endpoint.
 - Align the final target-language text directly to the original Hebrew or Greek. For non-English alignment, include the same English chapter used to generate the translation as context, paired by verse number. For English alignment, include the English text once as the target.
 - Map each translated word to its corresponding Hebrew or Greek source word or words by position within the verse. Use an empty mapping for translated words added for grammar when they have no direct source counterpart.
@@ -56,7 +56,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 ## Caching
 
 - Cache successful responses across all endpoints with Cloudflare Tiered Cache. Treat shared-cache responses as effectively permanent by setting a long `s-maxage`.
-- Include `language` in the cache key for language-dependent responses so original text and each translation are cached separately.
+- Use the full request path in the cache key so original text and each translation are cached separately.
 - Set browser freshness to one hour with `Cache-Control: public, max-age=3600, s-maxage=31536000`. Configure Cloudflare Browser Cache TTL to **Respect Existing Headers**.
 - Use Cloudflare's managed cache storage as the final tier. The application uses no direct R2 integration.
 
