@@ -1,6 +1,6 @@
 # Bible API
 
-A Hono API for Bible text and translations on Cloudflare Workers.
+A Hono API for original Hebrew and Greek Bible text on Cloudflare Workers.
 
 ## Quick start
 
@@ -11,17 +11,20 @@ npm ci
 npm run dev
 ```
 
-In another terminal, list the available translation language codes.
+In another terminal, fetch Genesis chapter 1.
 
 ```sh
-curl -fsS http://localhost:8787/languages
+curl -fsS http://localhost:8787/books/genesis/chapters/1
 ```
 
 ## Endpoints
 
 - `GET /` returns `{"name":"Bible API"}`.
+- `GET /books` lists books in source order with their slug, display name, testament (`old` or `new`), and chapter count.
+- `GET /books/genesis/chapters` lists chapter numbers in source order, such as `[1, 2, 3, …]`.
+- `GET /books/genesis/chapters/1` returns the book slug, chapter number, source language (`he` or `grc`), and numbered verses with their original text.
 - `GET /languages` returns an array of canonical language codes and English display names, such as `{"code":"en","name":"English"}`.
 
-Each request fetches the current catalog from GitHub. The API returns HTTP 502 if it cannot load the dataset. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
+Book and chapter routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
 
 Run `npm run check` for Biome and TypeScript checks and `npm test` for route tests.
