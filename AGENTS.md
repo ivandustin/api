@@ -51,8 +51,16 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 ## Lexicon
 
 - Expose English lexicon entries at `GET /lexicon/{word}`. Infer Hebrew or Greek from the word's script and accept only word forms attested in the corresponding original-text dataset. Return `404 Not Found` for unattested forms before making any OpenAI call.
-- A lexicon entry includes the lemma (dictionary form), meanings, grammar, pronunciation, and etymology when known. Grammar gives the part of speech and applicable inflection of the attested form. Give the pronunciation of that form in IPA and identify the pronunciation tradition used.
-- When generating the entry, give the model the attested word and its source language and ask for a general dictionary entry in English. Omit Bible and dataset identifiers, book names, verse references, and surrounding text from the prompt. Attach any Bible occurrence references from the dataset in application code.
+- Include these details in each lexicon entry.
+  - **Word** — The exact attested form requested.
+  - **Language** — Hebrew or Greek, inferred from the word's script.
+  - **Lemma** — The dictionary form under which the word is listed.
+  - **Meanings** — Short English definitions for the word's main senses.
+  - **Grammar** — The part of speech and applicable inflection of the requested form, such as tense, person, number, gender, or case.
+  - **Pronunciation** — The pronunciation of the requested form in IPA, with the pronunciation tradition named.
+  - **Etymology** — The word's origin or derivation, when known.
+  - **Occurrences** — Book, chapter, and verse references from the original-text dataset.
+- When generating the entry, give the model only the attested word and its source language and ask for a general dictionary entry in English. Keep all model-facing instructions and schema descriptions free of references to the Bible, biblical context, dataset identifiers, book names, verse references, and surrounding text. Attach occurrence references from the dataset in application code after generation.
 
 ## Public access
 
