@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bible-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-21",
+  "vars": {
+    "MODEL": "gpt-6.2-sol",
+    "EFFORT": "medium"
+  }
+}
