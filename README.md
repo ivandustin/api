@@ -1,6 +1,6 @@
 # Bible API
 
-A Hono API for original Hebrew and Greek Bible text and chapter translations and word alignments on Cloudflare Workers.
+A Hono API on Cloudflare Workers for original Hebrew and Greek Bible text, chapter translations, word alignments, and English lexicon entries.
 
 ## Quick start
 
@@ -17,7 +17,7 @@ In another terminal, fetch Genesis chapter 1.
 curl -fsS http://localhost:8787/books/genesis/chapters/1
 ```
 
-To try translations and alignment locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
+To try translations, alignment, and lexicon entries locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
 
 ## Endpoints
 
@@ -28,7 +28,8 @@ To try translations and alignment locally, set `OPENAI` in an untracked `.dev.va
 - `GET /languages` returns an array of canonical language codes and English display names, such as `{"code":"en","name":"English"}`.
 - `GET /languages/es/books/genesis/chapters/1` returns numbered verses translated into Spanish. Choose a canonical code from `GET /languages`. Non-English responses include the English source in `englishVerses`.
 - `GET /languages/es/books/genesis/chapters/1/alignment` aligns Spanish words directly to the original Hebrew. Each verse contains the translated `text`, the original `sourceWords`, and translated `words` with their zero-based `sourcePositions`. A word added for grammar can have `"sourcePositions":[]`. The response also includes `sourceLanguage` (`he` or `grc`).
+- `GET /lexicon/%D7%91%D7%A8%D7%90` looks up `ברא` and returns its exact form, language (`he` or `grc`), lemma, English meanings, grammar, IPA pronunciation and tradition, etymology, and verse references. Use a URL-encoded form with the dataset's spelling and case. Unattested forms return HTTP 404.
 
-Book and chapter routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
+Book, chapter, and lexicon routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
 
 Run `npm run check` for Biome and TypeScript checks and `npm test` for route tests.

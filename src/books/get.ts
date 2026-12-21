@@ -1,20 +1,10 @@
 import type { Context } from "hono";
-import { bookPath, githubHeaders, repository } from "./path.ts";
-import { unpack as unpackBooks } from "./unpack.ts";
+import { load as loadBooks } from "./load.ts";
+import { bookPath } from "./path.ts";
 
 export async function get(context: Context) {
   try {
-    const response = await fetch(`${repository}/tarball`, {
-      headers: githubHeaders,
-    });
-    if (!response.ok || !response.body) {
-      throw new Error(`Bible archive returned HTTP ${response.status}`);
-    }
-
-    const tar = response.body.pipeThrough(new DecompressionStream("gzip"));
-    const files = unpackBooks(
-      new Uint8Array(await new Response(tar).arrayBuffer()),
-    );
+    const files = await loadBooks();
     const decoder = new TextDecoder("utf-8", { fatal: true });
     const books = [];
 
