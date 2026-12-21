@@ -3,6 +3,7 @@
   "name": "bible-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-21",
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "vars": {
     "MODEL": "gpt-6.2-sol",
     "EFFORT": "medium"
