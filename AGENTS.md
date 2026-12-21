@@ -4,8 +4,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 - `GET /books` lists books in dataset order, Old Testament first. Include each book's slug, display name, testament, and chapter count.
 - `GET /books/{book}/chapters` lists a book's chapter numbers in source order.
-- `GET /books?language={language}` lists books with localized display names and the same slugs and order as `GET /books`.
-- Use the optional `language` query parameter on book resources to select a translation using a canonical code from `GET /languages`. Without `language`, serve the original Hebrew or Greek text, as appropriate for the book. Reject empty or unsupported `language` values before generation.
+- Translate only biblical text. Use the optional `language` query parameter on chapter and verse text endpoints to select a translation using a canonical code from `GET /languages`. Without `language`, serve the original Hebrew or Greek text, as appropriate for the book. Reject empty or unsupported `language` values before generation.
 
 ## Coding style
 
