@@ -8,6 +8,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 ## Coding style
 
+- When a route needs data already served by an existing API endpoint, reuse its response via `fetch` through the cache layer. This keeps route logic simple and lets the request benefit from caching.
 - Use TypeScript for application and test code.
 - Keep code concise and readable. Use descriptive names and straightforward control flow. Add abstractions only when they make the code easier to understand or maintain.
 - Use functional programming. Prefer pure functions for data transformations, keep data immutable by default, and keep side effects at I/O boundaries.
