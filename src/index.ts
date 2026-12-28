@@ -1,13 +1,20 @@
 import { Hono } from "hono";
 import { get as getChapters } from "./books/chapters/get.ts";
 import { get as getBooks } from "./books/get.ts";
+import { create as createCache } from "./cache/create.ts";
 import { get as getAlignment } from "./languages/books/chapters/alignment/get.ts";
 import { get as getTranslation } from "./languages/books/chapters/get.ts";
 import { get as getLanguages } from "./languages/get.ts";
 import { get as getLexicon } from "./lexicon/get.ts";
 import type { OpenAIEnv } from "./openai/generate.ts";
 
-const app = new Hono<OpenAIEnv>();
+type WorkerEnv = {
+  Bindings: OpenAIEnv["Bindings"] & { CACHE?: R2Bucket };
+};
+
+const app = new Hono<WorkerEnv>();
+
+app.use(createCache<WorkerEnv>((context) => context.env?.CACHE));
 
 app.get("/", (context) => context.json({ name: "Bible API" }));
 app.get("/languages", getLanguages);

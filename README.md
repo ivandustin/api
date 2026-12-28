@@ -19,6 +19,8 @@ curl -fsS http://localhost:8787/books/genesis/chapters/1
 
 To try translations, alignment, and lexicon entries locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
 
+Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. Cached GET responses are grouped by endpoint path and remain in R2 until deleted or expired by a bucket lifecycle rule.
+
 ## Endpoints
 
 - `GET /` returns `{"name":"Bible API"}`.
@@ -30,6 +32,6 @@ To try translations, alignment, and lexicon entries locally, set `OPENAI` in an 
 - `GET /languages/es/books/genesis/chapters/1/alignment` aligns Spanish words directly to the original Hebrew. Each verse contains the translated `text`, the original `sourceWords`, and translated `words` with their zero-based `sourcePositions`. A word added for grammar can have `"sourcePositions":[]`. The response also includes `sourceLanguage` (`he` or `grc`).
 - `GET /lexicon/%D7%91%D7%A8%D7%90` looks up `ברא` and returns its exact form, language (`he` or `grc`), lemma, English meanings, grammar, IPA pronunciation and tradition, etymology, and verse references. Use a URL-encoded form with the dataset's spelling and case. Unattested forms return HTTP 404.
 
-Book, chapter, and lexicon routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
+On a cache miss, book, chapter, and lexicon routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
 
 Run `npm run check` for Biome and TypeScript checks and `npm test` for route tests.
