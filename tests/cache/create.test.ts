@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Hono } from "hono";
 import { create as createCache } from "../../src/cache/create.ts";
 
-test("caches public GET responses under the endpoint path", async () => {
+test("caches public GET responses by path regardless of origin, query, or headers", async () => {
   const objects = new Map<
     string,
     { body: ArrayBuffer; customMetadata: Record<string, string> }
@@ -19,46 +19,56 @@ test("caches public GET responses under the endpoint path", async () => {
   const app = new Hono();
   let calls = 0;
   app.use(createCache(() => bucket));
-  app.get("/items/example", (context) => {
+  app.get("/items/:item", (context) => {
     calls += 1;
-    return context.json({ calls }, 200, { "X-Example": "value" });
+    return context.json({ calls }, 200, {
+      "Cache-Control": "no-store",
+      "Set-Cookie": "example=value",
+      Vary: "Accept-Language",
+      "X-Example": "value",
+    });
   });
 
-  const first = await app.request("/items/example?page=1");
-  const hit = await app.request("/items/example?page=1");
-  const otherQuery = await app.request("/items/example?page=2");
+  const first = await app.request("/items/example?page=1", {
+    headers: { "Cache-Control": "no-cache" },
+  });
+  const hit = await app.request("/items/example?page=1", {
+    headers: {
+      "Accept-Language": "es",
+      Authorization: "Bearer example",
+      Cookie: "example=other",
+    },
+  });
+  const otherQuery = await app.request(
+    "https://another.example/items/example?page=2",
+  );
+  const noQuery = await app.request("/items/example");
+  const otherPath = await app.request("/items/other?page=1");
 
   assert.deepEqual(await first.json(), { calls: 1 });
   assert.deepEqual(await hit.json(), { calls: 1 });
   assert.equal(hit.headers.get("X-Example"), "value");
-  assert.equal(hit.headers.has("Cache-Control"), false);
-  assert.deepEqual(await otherQuery.json(), { calls: 2 });
-  assert.equal(objects.size, 2);
-  for (const key of objects.keys()) {
-    assert.match(key, /^items\/example\//);
-  }
+  assert.equal(hit.headers.get("Cache-Control"), "no-store");
+  assert.equal(hit.headers.get("Set-Cookie"), "example=value");
+  assert.equal(hit.headers.get("Vary"), "Accept-Language");
+  assert.deepEqual(await otherQuery.json(), { calls: 1 });
+  assert.deepEqual(await noQuery.json(), { calls: 1 });
+  assert.deepEqual(await otherPath.json(), { calls: 2 });
+  assert.deepEqual([...objects.keys()], ["/items/example", "/items/other"]);
 });
 
-test("skips credentialed requests, failed responses, and personalized responses", async (t) => {
+test("skips non-GET requests and failed responses", async (t) => {
   const get = t.mock.fn(async () => null);
   const put = t.mock.fn(async () => {});
   const bucket = { get, put } as unknown as R2Bucket;
   const app = new Hono();
   app.use(createCache(() => bucket));
-  app.get("/public", (context) => context.text("ok"));
   app.get("/missing", (context) => context.text("missing", 404));
-  app.get("/session", (context) =>
-    context.text("session", 200, { "Set-Cookie": "session=value" }),
-  );
+  app.post("/items", (context) => context.text("ok"));
 
-  assert.equal(
-    (await app.request("/public", { headers: { Cookie: "session=value" } }))
-      .status,
-    200,
-  );
+  assert.equal((await app.request("/items", { method: "POST" })).status, 200);
   assert.equal((await app.request("/missing")).status, 404);
-  assert.equal((await app.request("/session")).status, 200);
-  assert.equal(get.mock.callCount(), 2);
+  assert.equal(get.mock.callCount(), 1);
   assert.equal(put.mock.callCount(), 0);
 });
 

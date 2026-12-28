@@ -19,7 +19,7 @@ curl -fsS http://localhost:8787/books/genesis/chapters/1
 
 To try translations, alignment, and lexicon entries locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
 
-Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. Cached GET responses are grouped by endpoint path and remain in R2 until deleted or expired by a bucket lifecycle rule.
+Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. Public GET responses with status 200 are cached by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule.
 
 ## Endpoints
 

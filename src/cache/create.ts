@@ -6,33 +6,11 @@ export function create<E extends Env>(
   return async (context, next) => {
     const request = context.req.raw;
     const bucket = bucketFor(context);
-    if (
-      !bucket ||
-      request.method !== "GET" ||
-      [
-        "authorization",
-        "cookie",
-        "cache-control",
-        "range",
-        "if-match",
-        "if-none-match",
-        "if-modified-since",
-        "if-unmodified-since",
-      ].some((header) => request.headers.has(header))
-    ) {
+    if (!bucket || request.method !== "GET") {
       return next();
     }
 
-    const url = new URL(request.url);
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(url.href),
-    );
-    const hash = Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join("");
-    const prefix = url.pathname === "/" ? "" : `${url.pathname.slice(1)}/`;
-    const key = `${prefix}v1-${hash}`;
+    const key = new URL(request.url).pathname;
     if (key.length > 1024) {
       return next();
     }
@@ -49,12 +27,7 @@ export function create<E extends Env>(
 
     await next();
     const response = context.res;
-    if (
-      response.status !== 200 ||
-      ["cache-control", "set-cookie", "vary"].some((header) =>
-        response.headers.has(header),
-      )
-    ) {
+    if (response.status !== 200) {
       return;
     }
 
