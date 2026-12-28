@@ -23,14 +23,39 @@ Wrangler uses local R2 storage during development. Before deploying, create the 
 
 ## Endpoints
 
-- `GET /` returns `{"name":"Bible API"}`.
-- `GET /books` lists books in source order with their slug, display name, testament (`old` or `new`), and chapter count.
-- `GET /books/genesis/chapters` lists chapter numbers in source order, such as `[1, 2, 3, …]`.
-- `GET /books/genesis/chapters/1` returns the book slug, chapter number, source language (`he` or `grc`), and numbered verses with their original text.
-- `GET /languages` returns an array of canonical language codes and English display names, such as `{"code":"en","name":"English"}`.
-- `GET /languages/es/books/genesis/chapters/1` returns numbered verses translated into Spanish. Choose a canonical code from `GET /languages`. Non-English responses include the English source in `englishVerses`.
-- `GET /languages/es/books/genesis/chapters/1/alignment` aligns Spanish words directly to the original Hebrew. Each verse contains the translated `text`, the original `sourceWords`, and translated `words` with their zero-based `sourcePositions`. A word added for grammar can have `"sourcePositions":[]`. The response also includes `sourceLanguage` (`he` or `grc`).
-- `GET /lexicon/%D7%91%D7%A8%D7%90` looks up `ברא` and returns its exact form, language (`he` or `grc`), lemma, English meanings, grammar, IPA pronunciation and tradition, etymology, and verse references. Use a URL-encoded form with the dataset's spelling and case. Unattested forms return HTTP 404.
+`GET /` returns `{"name":"Bible API"}`.
+
+### Books and chapters
+
+- `GET /books`
+
+  Lists books in source order with their slug, display name, testament (`old` or `new`), and chapter count.
+- `GET /books/genesis/chapters`
+
+  Lists chapter numbers in source order, such as `[1, 2, 3, …]`.
+- `GET /books/genesis/chapters/1`
+
+  Returns the book slug, chapter number, source language (`he` or `grc`), and numbered verses with their original text.
+
+### Languages, translations, and alignment
+
+- `GET /languages`
+
+  Lists canonical language codes and English display names, such as `{"code":"en","name":"English"}`.
+- `GET /languages/es/books/genesis/chapters/1`
+
+  Returns numbered verses translated into Spanish. Choose a canonical code from `GET /languages`. Non-English responses include the English source in `englishVerses`.
+- `GET /languages/es/books/genesis/chapters/1/alignment`
+
+  Aligns Spanish words directly to the original Hebrew. Each verse includes the translated `text`, the original `sourceWords`, and translated `words` with zero-based `sourcePositions`. Words added for grammar can have empty `sourcePositions`. The response also includes `sourceLanguage` (`he` or `grc`).
+
+### Lexicon
+
+- `GET /lexicon/%D7%91%D7%A8%D7%90`
+
+  Looks up `ברא` and returns its exact form, language (`he` or `grc`), lemma, English meanings, grammar, IPA pronunciation and tradition, etymology, and verse references. Use a URL-encoded form with the dataset's spelling and case. Unattested forms return HTTP 404.
+
+### Data sources and errors
 
 On a cache miss, book, chapter, and lexicon routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
 
