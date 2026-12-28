@@ -72,15 +72,41 @@ test("skips non-GET requests and failed responses", async (t) => {
   assert.equal(put.mock.callCount(), 0);
 });
 
-test("serves the route response when R2 is unavailable", async () => {
+test("passes oversized keys to R2 and propagates read errors", async () => {
+  const path = `/items/${"a".repeat(1024)}`;
+  const error = new Error("InvalidObjectName (10020)");
   const bucket = {
-    async get() {
-      throw new Error("R2 unavailable");
+    async get(key: string) {
+      assert.equal(key, path);
+      throw error;
     },
   } as unknown as R2Bucket;
   const app = new Hono();
+  app.onError((cause) => {
+    throw cause;
+  });
+  app.use(createCache(() => bucket));
+  app.get("/items/:item", (context) => context.text("items"));
+
+  await assert.rejects(async () => app.request(path), error);
+});
+
+test("propagates R2 write errors", async () => {
+  const error = new Error("R2 unavailable");
+  const bucket = {
+    async get() {
+      return null;
+    },
+    async put() {
+      throw error;
+    },
+  } as unknown as R2Bucket;
+  const app = new Hono();
+  app.onError((cause) => {
+    throw cause;
+  });
   app.use(createCache(() => bucket));
   app.get("/items", (context) => context.text("items"));
 
-  assert.equal(await (await app.request("/items")).text(), "items");
+  await assert.rejects(async () => app.request("/items"), error);
 });

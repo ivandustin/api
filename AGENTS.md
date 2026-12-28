@@ -11,6 +11,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 - When a route needs data already served by an existing API endpoint, reuse its response via `fetch` through the cache layer. This keeps route logic simple and lets the request benefit from caching.
 - Use TypeScript for application and test code.
 - Keep code concise and readable. Use descriptive names and straightforward control flow. Add abstractions only when they make the code easier to understand or maintain.
+- Prefer direct, positive conditions that state when an action runs.
 - Use functional programming. Prefer pure functions for data transformations, keep data immutable by default, and keep side effects at I/O boundaries.
 - Put each function in its own file. Prefer a single verb for the function and filename, such as `get` in `src/books/get.ts`. Use directories for noun context and add words to the verb only when clarity requires it.
 - Alias imported functions with their noun context for readability and to avoid collisions, such as `import { get as getBook } from './books/get'`.
