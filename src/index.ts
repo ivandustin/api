@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { get as getChapters } from "./books/chapters/get.ts";
 import { get as getBooks } from "./books/get.ts";
+import { control as controlCache } from "./cache/control.ts";
 import { create as createCache } from "./cache/create.ts";
 import { get as getAlignment } from "./languages/books/chapters/alignment/get.ts";
 import { get as getTranslation } from "./languages/books/chapters/get.ts";
@@ -14,6 +15,7 @@ type WorkerEnv = {
 
 const app = new Hono<WorkerEnv>();
 
+app.use(controlCache);
 app.use(createCache<WorkerEnv>((context) => context.env?.CACHE));
 
 app.get("/", (context) => context.json({ name: "Bible API" }));

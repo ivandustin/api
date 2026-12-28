@@ -63,7 +63,6 @@ test("GET /lexicon returns an English dictionary entry and distinct references i
   );
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), null);
   assert.deepEqual(await response.json(), {
     word,
     language: "he",

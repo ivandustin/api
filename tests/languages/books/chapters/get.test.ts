@@ -51,7 +51,6 @@ test("translates an entire original chapter into English with Structured Outputs
   const response = await app.request(`/languages/en${chapterPath}`, {}, env);
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), null);
   assert.deepEqual(await response.json(), {
     book: "genesis",
     chapter: 1,

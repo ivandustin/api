@@ -13,7 +13,6 @@ test("GET /languages returns codes and names from LinguaMeta", async (t) => {
 
   const response = await app.request("/languages");
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), null);
   assert.deepEqual(await response.json(), [
     { code: "en", name: "English" },
     { code: "es", name: "Spanish" },

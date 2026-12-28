@@ -26,7 +26,6 @@ test("GET /books derives book order and chapter counts from the latest archive",
 
   const response = await app.request("/books");
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), null);
   assert.deepEqual(await response.json(), [
     { slug: "genesis", name: "Genesis", testament: "old", chapterCount: 2 },
     {

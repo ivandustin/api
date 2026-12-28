@@ -21,6 +21,8 @@ To try translations, alignment, and lexicon entries locally, set `OPENAI` in an 
 
 Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. Public GET responses with status 200 are cached by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule.
 
+Successful GET and HEAD responses use `Cache-Control: public, max-age=60, s-maxage=31536000` for a 60-second browser TTL and a one-year shared-cache TTL. Responses without a cache policy follow [Cloudflare's default TTLs](https://developers.cloudflare.com/workers/cache/configuration/#response-headers). On an edge cache miss, the Worker still checks R2 for GET requests.
+
 ## Endpoints
 
 `GET /` returns `{"name":"Bible API"}`.

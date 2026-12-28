@@ -64,7 +64,6 @@ test("aligns the cached translation directly to Hebrew with its English source p
   const response = await app.request(`${translationPath}/alignment`, {}, env);
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), null);
   assert.deepEqual(await response.json(), {
     book: "genesis",
     chapter: 1,

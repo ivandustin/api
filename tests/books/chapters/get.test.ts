@@ -46,7 +46,6 @@ test("GET /books/:book/chapters/:chapter joins original Hebrew words and preserv
 
   const response = await app.request(`${genesis}/1`);
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Cache-Control"), null);
   assert.deepEqual(await response.json(), {
     book: "genesis",
     chapter: 1,

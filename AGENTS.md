@@ -67,7 +67,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 - Launch with public access and no API keys.
 - Validate request parameters before generation.
-- Omit cache headers from API responses and upstream requests. A separate layer sets the caching policy.
+- Set cache headers for successful GET and HEAD responses in global middleware, with a 60-second browser TTL and a one-year Cloudflare edge TTL. Omit cache headers from upstream requests.
 
 ## Local development
 
