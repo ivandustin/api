@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
-import { load as loadDataset } from "../../../scripts/dataset/load.ts";
+import { load as loadBible } from "../../../scripts/bible/load.ts";
 
 const revision = "0123456789abcdef0123456789abcdef01234567";
 
@@ -27,7 +27,7 @@ test("fetches the pinned GitHub tarball and reads CSV bytes", async (t) => {
       new Response(Uint8Array.from(archive)),
   );
 
-  const files = await loadDataset(revision);
+  const files = await loadBible(revision);
 
   assert.equal(fetch.mock.callCount(), 1);
   assert.deepEqual(fetch.mock.calls[0].arguments, [

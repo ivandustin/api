@@ -1,4 +1,4 @@
-import { index as indexDataset } from "../../scripts/dataset/index.ts";
+import { index as indexDataset } from "../../scripts/bible/index.ts";
 
 export function assets(entries: readonly (readonly [string, string])[]) {
   const encoder = new TextEncoder();

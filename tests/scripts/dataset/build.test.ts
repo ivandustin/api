@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, URL } from "node:url";
+import { revision as bibleRevision } from "../../../scripts/bible/revision.ts";
+import { revision as languageRevision } from "../../../scripts/languages/revision.ts";
 
 const script = fileURLToPath(
   new URL("../../../scripts/dataset/build.ts", import.meta.url),
@@ -25,7 +27,7 @@ test("skips the dataset build when the assets directory exists", async (t) => {
   assert.match(output, /Using existing dataset assets/);
 });
 
-test("uses revision pins from the file despite conflicting shell variables", async (t) => {
+test("builds with the pinned Bible and LinguaMeta revisions", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "bible-api-build-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const intercept = `data:text/javascript,${encodeURIComponent(
@@ -35,21 +37,12 @@ test("uses revision pins from the file despite conflicting shell variables", asy
   const result = spawnSync(process.execPath, ["--import", intercept, script], {
     cwd,
     encoding: "utf-8",
-    env: {
-      ...process.env,
-      BIBLE: "/local/bible",
-      LINGUAMETA: "/local/linguameta",
-    },
   });
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Mock upstream failure/);
-  assert.match(
-    result.stdout,
-    /api\.github\.com\/repos\/ivandustin\/bible\/tarball\/[a-f0-9]{40}/,
-  );
-  assert.match(
-    result.stdout,
-    /raw\.githubusercontent\.com\/google-research\/url-nlp\/[a-f0-9]{40}\/linguameta\/linguameta\.tsv/,
-  );
+  assert.deepEqual(result.stdout.trim().split("\n"), [
+    `https://api.github.com/repos/ivandustin/bible/tarball/${bibleRevision}`,
+    `https://raw.githubusercontent.com/google-research/url-nlp/${languageRevision}/linguameta/linguameta.tsv`,
+  ]);
 });
