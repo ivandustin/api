@@ -2,51 +2,36 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import app from "../../src/index.ts";
 
-const datasetUrl =
-  "https://raw.githubusercontent.com/google-research/url-nlp/main/linguameta/linguameta.tsv";
-const header = "bcp_47_code\tiso_639_3_code\tenglish_name";
-
-test("GET /languages returns codes and names from LinguaMeta", async (t) => {
-  const fetchDataset = t.mock.method(globalThis, "fetch", async () => {
-    return new Response(`${header}\nen\teng\tEnglish\nes\tspa\tSpanish\n`);
-  });
-
-  const response = await app.request("/languages");
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), [
+test("GET /languages returns codes and names from the generated catalog", async (t) => {
+  const languages = [
     { code: "en", name: "English" },
     { code: "es", name: "Spanish" },
-  ]);
+  ];
+  const fetch = t.mock.fn(async (url: URL) => {
+    assert.equal(url.pathname, "/dataset/languages.json");
+    return Response.json(languages);
+  });
 
-  assert.deepEqual(fetchDataset.mock.calls[0]?.arguments, [datasetUrl]);
+  const response = await app.request("/languages", {}, { ASSETS: { fetch } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), languages);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
-test("GET /languages returns 502 when GitHub responds with an error", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => {
-    return new Response(null, { status: 503 });
-  });
+test("GET /languages returns 502 for missing, unavailable, or invalid assets", async () => {
+  const assets = [
+    undefined,
+    { fetch: async () => new Response(null, { status: 404 }) },
+    { fetch: async () => new Response(null, { status: 503 }) },
+    { fetch: async () => new Response("invalid JSON") },
+    { fetch: async () => Response.json({}) },
+  ];
 
-  const response = await app.request("/languages");
-  assert.equal(response.status, 502);
-  assert.deepEqual(await response.json(), {
-    error: "Language dataset unavailable",
-  });
-});
-
-test("GET /languages returns 502 when the fetch fails", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => {
-    throw new TypeError("Connection failed");
-  });
-
-  const response = await app.request("/languages");
-  assert.equal(response.status, 502);
-});
-
-test("GET /languages returns 502 for an invalid catalog", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => {
-    return new Response(`${header}\nen\teng\t\n`);
-  });
-
-  const response = await app.request("/languages");
-  assert.equal(response.status, 502);
+  for (const ASSETS of assets) {
+    const response = await app.request("/languages", {}, { ASSETS });
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), {
+      error: "Language dataset unavailable",
+    });
+  }
 });

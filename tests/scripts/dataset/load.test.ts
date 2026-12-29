@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { load as loadDataset } from "../../../scripts/dataset/load.ts";
-import { revision } from "../../../src/dataset/revision.ts";
+
+const revision = "0123456789abcdef0123456789abcdef01234567";
 
 test("fetches the pinned GitHub tarball and reads CSV bytes", async (t) => {
   const csv = Buffer.from("chapter,verse,word\n1,1,בראשית\n");

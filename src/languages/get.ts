@@ -1,18 +1,18 @@
 import type { Context } from "hono";
-import { parse as parseLanguages } from "./parse.ts";
+import { type DatasetEnv, read as readDataset } from "../dataset/read.ts";
 
-const datasetUrl =
-  "https://raw.githubusercontent.com/google-research/url-nlp/main/linguameta/linguameta.tsv";
-
-export async function get(context: Context) {
+export async function get(context: Context<DatasetEnv>) {
   try {
-    const response = await fetch(datasetUrl);
-
-    if (!response.ok) {
-      throw new Error(`LinguaMeta returned HTTP ${response.status}`);
+    const languages = await readDataset(
+      context.env?.ASSETS,
+      context.req.url,
+      "/dataset/languages.json",
+    );
+    if (!Array.isArray(languages) || languages.length === 0) {
+      throw new Error("Missing or invalid language catalog");
     }
 
-    return context.json(parseLanguages(await response.text()));
+    return context.json(languages);
   } catch {
     return context.json({ error: "Language dataset unavailable" }, 502);
   }
