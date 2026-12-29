@@ -6,35 +6,24 @@ The API runs on Cloudflare Workers with Hono. API clients need no key.
 
 ## Quick start
 
-Start the local Worker with Node.js 24 or later.
+Fetch Genesis 1 in Hebrew from the public API at
+[api.natureframework.com](https://api.natureframework.com).
 
 ```sh
-npm ci
-npx wrangler dev
-```
-
-In a second terminal, fetch Genesis 1 in Hebrew.
-
-```sh
-api=http://localhost:8787
-chapter=/books/genesis/chapters/1
-curl -fsS "$api$chapter"
+curl -fsS https://api.natureframework.com/books/genesis/chapters/1
 ```
 
 The response includes `book`, `chapter`, `language`, and numbered `verses`.
 The source language is `he` for Hebrew or `grc` for Ancient Greek.
 
-For local translations, alignment, and lexicon lookups, set `OPENAI` in an
-untracked `.dev.vars` file before starting the Worker.
-
 ## Endpoints
 
-All examples use GET. Run them in the same terminal as the quick-start request.
+All examples use GET.
 
 ### API status
 
 ```sh
-curl -fsS "$api/"
+curl -fsS https://api.natureframework.com/
 ```
 
 Returns `{"name":"Bible API"}`.
@@ -42,7 +31,7 @@ Returns `{"name":"Bible API"}`.
 ### Books
 
 ```sh
-curl -fsS "$api/books"
+curl -fsS https://api.natureframework.com/books
 ```
 
 Lists books in dataset order, Old Testament first. Each book has a `slug`,
@@ -51,7 +40,7 @@ Lists books in dataset order, Old Testament first. Each book has a `slug`,
 ### Chapter numbers
 
 ```sh
-curl -fsS "$api/books/genesis/chapters"
+curl -fsS https://api.natureframework.com/books/genesis/chapters
 ```
 
 Lists chapter numbers in source order.
@@ -59,7 +48,7 @@ Lists chapter numbers in source order.
 ### Original chapter
 
 ```sh
-curl -fsS "$api$chapter"
+curl -fsS https://api.natureframework.com/books/genesis/chapters/1
 ```
 
 Returns the original text with the dataset's chapter and verse numbering.
@@ -67,7 +56,7 @@ Returns the original text with the dataset's chapter and verse numbering.
 ### Translation languages
 
 ```sh
-curl -fsS "$api/languages"
+curl -fsS https://api.natureframework.com/languages
 ```
 
 Lists canonical language codes and English display names, for example
@@ -76,8 +65,7 @@ Lists canonical language codes and English display names, for example
 ### Chapter translation
 
 ```sh
-spanish=/languages/es
-curl -fsS "$api$spanish$chapter"
+curl -fsS https://api.natureframework.com/languages/es/books/genesis/chapters/1
 ```
 
 Prefix the original chapter path with `/languages/{language}`, using a code
@@ -88,7 +76,7 @@ verses in `englishVerses`.
 ### Word alignment
 
 ```sh
-curl -fsS "$api$spanish$chapter/alignment"
+curl -fsS https://api.natureframework.com/languages/es/books/genesis/chapters/1/alignment
 ```
 
 Append `/alignment` to a translation path. Each verse includes the translated
@@ -99,8 +87,7 @@ positions. The response identifies the original language in `sourceLanguage`.
 ### Lexicon
 
 ```sh
-word=%D7%91%D7%A8%D7%90
-curl -fsS "$api/lexicon/$word"
+curl -fsS https://api.natureframework.com/lexicon/%D7%91%D7%A8%D7%90
 ```
 
 This example looks up `ברא`. URL-encode the exact Hebrew or Greek form as it
@@ -119,6 +106,22 @@ Cloudflare edge TTL. The Worker also stores successful GET responses in R2 by
 path. R2 objects persist until deleted or expired by a bucket lifecycle rule.
 
 ## Develop and deploy
+
+Start the local Worker with Node.js 24 or later.
+
+```sh
+npm ci
+npx wrangler dev
+```
+
+To try the local Worker, run this in a second terminal.
+
+```sh
+curl -fsS http://localhost:8787/books/genesis/chapters/1
+```
+
+For local translations, alignment, and lexicon lookups, set `OPENAI` in an
+untracked `.dev.vars` file before starting the Worker.
 
 Run the Biome and TypeScript checks and the route tests locally. Tests mock
 OpenAI.
