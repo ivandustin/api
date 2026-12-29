@@ -1,70 +1,149 @@
 # Bible API
 
-A Hono API on Cloudflare Workers for original Hebrew and Greek Bible text, chapter translations, word alignments, and English lexicon entries.
+Read the Bible in its original Hebrew or Greek, translate whole chapters,
+align translated words to the original text, and look up English definitions.
+The API runs on Cloudflare Workers with Hono. API clients need no key.
 
 ## Quick start
 
-Run the local Worker with Node.js 24 or later.
+Start the local Worker with Node.js 24 or later.
 
 ```sh
 npm ci
-npm run dev
+npx wrangler dev
 ```
 
-In another terminal, fetch Genesis chapter 1.
+In a second terminal, fetch Genesis 1 in Hebrew.
 
 ```sh
-curl -fsS http://localhost:8787/books/genesis/chapters/1
+api=http://localhost:8787
+chapter=/books/genesis/chapters/1
+curl -fsS "$api$chapter"
 ```
 
-To try translations, alignment, and lexicon entries locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
+The response includes `book`, `chapter`, `language`, and numbered `verses`.
+The source language is `he` for Hebrew or `grc` for Ancient Greek.
 
-## Deploy
-
-Run `npm run deploy` after setting the Worker secret with `npx wrangler secret put OPENAI` (or set the secret after the first deploy). Wrangler builds and uploads the generated datasets as Worker static assets. Local development and deploys reuse `.generated/assets` whenever that directory exists.
-
-The build uses the pinned [Bible revision](scripts/bible/revision.ts) and [LinguaMeta revision](scripts/languages/revision.ts) to generate the book catalog, chapters, word index, and language catalog in the ignored `.generated/assets` directory. Delete `.generated/assets` before upgrading from a build without the language catalog or after changing either revision, then redeploy.
-
-Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create 88487fab-60c5-4a06-8efd-ce8f15ad719a` if it doesn't already exist. R2 caches successful public GET responses by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule. Clear affected R2 entries when refreshing either dataset so requests use the updated data.
-
-Successful GET and HEAD responses use `Cache-Control: public, max-age=60, s-maxage=31536000` for a 60-second browser TTL and a one-year shared-cache TTL. Responses without a cache policy follow [Cloudflare's default TTLs](https://developers.cloudflare.com/workers/cache/configuration/#response-headers). On an edge cache miss, the Worker still checks R2 for GET requests.
+For local translations, alignment, and lexicon lookups, set `OPENAI` in an
+untracked `.dev.vars` file before starting the Worker.
 
 ## Endpoints
 
-`GET /` returns `{"name":"Bible API"}`.
+All examples use GET. Run them in the same terminal as the quick-start request.
 
-### Books and chapters
+### API status
 
-- `GET /books`
+```sh
+curl -fsS "$api/"
+```
 
-  Lists books in source order with their slug, display name, testament (`old` or `new`), and chapter count.
-- `GET /books/genesis/chapters`
+Returns `{"name":"Bible API"}`.
 
-  Lists chapter numbers in source order, such as `[1, 2, 3, …]`.
-- `GET /books/genesis/chapters/1`
+### Books
 
-  Returns the book slug, chapter number, source language (`he` or `grc`), and numbered verses with their original text.
+```sh
+curl -fsS "$api/books"
+```
 
-### Languages, translations, and alignment
+Lists books in dataset order, Old Testament first. Each book has a `slug`,
+`name`, `testament` (`old` or `new`), and `chapterCount`.
 
-- `GET /languages`
+### Chapter numbers
 
-  Lists canonical language codes and English display names, such as `{"code":"en","name":"English"}`.
-- `GET /languages/es/books/genesis/chapters/1`
+```sh
+curl -fsS "$api/books/genesis/chapters"
+```
 
-  Returns numbered verses translated into Spanish. Choose a canonical code from `GET /languages`. Non-English responses include the English source in `englishVerses`.
-- `GET /languages/es/books/genesis/chapters/1/alignment`
+Lists chapter numbers in source order.
 
-  Aligns Spanish words directly to the original Hebrew. Each verse includes the translated `text`, the original `sourceWords`, and translated `words` with zero-based `sourcePositions`. Words added for grammar can have empty `sourcePositions`. The response also includes `sourceLanguage` (`he` or `grc`).
+### Original chapter
+
+```sh
+curl -fsS "$api$chapter"
+```
+
+Returns the original text with the dataset's chapter and verse numbering.
+
+### Translation languages
+
+```sh
+curl -fsS "$api/languages"
+```
+
+Lists canonical language codes and English display names, for example
+`{"code":"es","name":"Spanish"}`.
+
+### Chapter translation
+
+```sh
+spanish=/languages/es
+curl -fsS "$api$spanish$chapter"
+```
+
+Prefix the original chapter path with `/languages/{language}`, using a code
+from the language list. The response includes numbered `verses` in that language.
+Translations into other languages start from English and include those English
+verses in `englishVerses`.
+
+### Word alignment
+
+```sh
+curl -fsS "$api$spanish$chapter/alignment"
+```
+
+Append `/alignment` to a translation path. Each verse includes the translated
+`text`, the original `sourceWords`, and translated `words` with zero-based
+`sourcePositions` within the verse. Words added for grammar can have empty
+positions. The response identifies the original language in `sourceLanguage`.
 
 ### Lexicon
 
-- `GET /lexicon/%D7%91%D7%A8%D7%90`
+```sh
+word=%D7%91%D7%A8%D7%90
+curl -fsS "$api/lexicon/$word"
+```
 
-  Looks up `ברא` and returns its exact form, language (`he` or `grc`), lemma, English meanings, grammar, IPA pronunciation and tradition, etymology, and verse references. Use a URL-encoded form with the dataset's spelling and case. Unattested forms return HTTP 404.
+This example looks up `ברא`. URL-encode the exact Hebrew or Greek form as it
+appears in the dataset. The entry includes the form, language, lemma, English
+meanings, grammar, IPA pronunciation and tradition, etymology, and verse
+references.
 
-### Data sources and errors
+## Errors and caching
 
-Book, chapter, and lexicon routes read the deployed snapshot of the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books, chapters, and unattested words return HTTP 404. Dataset read failures return HTTP 502. `GET /languages` reads the deployed catalog from [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv), licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
+- **404** for unknown books, chapters, and words, or unsupported language codes.
+- **502** when required data or generation is unavailable.
+- **503** when the Worker is missing its generation configuration.
 
-Run `npm run check` for Biome and TypeScript checks and `npm test` for route tests.
+Successful GET and HEAD responses set a 60-second browser TTL and a one-year
+Cloudflare edge TTL. The Worker also stores successful GET responses in R2 by
+path. R2 objects persist until deleted or expired by a bucket lifecycle rule.
+
+## Develop and deploy
+
+Run the Biome and TypeScript checks and the route tests locally. Tests mock
+OpenAI.
+
+```sh
+npm run check
+npm test
+```
+
+Before deploying, make sure the R2 bucket named in
+[wrangler.jsonc](wrangler.jsonc) exists. Local development uses local R2 storage.
+
+```sh
+npm run deploy
+npx wrangler secret put OPENAI
+```
+
+The Worker defaults to `MODEL=gpt-6.2-sol` and `EFFORT=medium`.
+
+Wrangler uploads the generated datasets as static assets. Builds reuse
+`.generated/assets` when it exists. After updating either pinned dataset
+revision, remove that directory before rebuilding and clear affected R2 entries.
+
+## Data sources
+
+- Hebrew and Greek text from [ivandustin/bible](https://github.com/ivandustin/bible).
+- Language names and codes from [Google Research's LinguaMeta](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv),
+  licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).

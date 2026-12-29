@@ -21,6 +21,7 @@ Build a REST API with Hono and run it on Cloudflare. Use resource-oriented GET r
 
 ## Documentation
 
+- Use `README.md` as the main documentation for the API. Format it for mobile first with short sections and examples that are easy to read on narrow screens.
 - Keep `README.md` concise and user-friendly. Briefly explain what the API does, show a copy-pasteable quick-start request, and list the endpoints with short examples. Keep examples current when routes or responses change.
 
 ## Datasets
