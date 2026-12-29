@@ -1,8 +1,8 @@
-import { githubHeaders, repository } from "./path.ts";
+import { githubHeaders, repository } from "../../src/books/path.ts";
 import { unpack as unpackBooks } from "./unpack.ts";
 
-export async function load() {
-  const response = await fetch(`${repository}/tarball`, {
+export async function load(revision: string) {
+  const response = await fetch(`${repository}/tarball/${revision}`, {
     headers: githubHeaders,
   });
   if (!response.ok || !response.body) {

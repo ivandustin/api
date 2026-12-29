@@ -1,56 +1,46 @@
 import type { Context } from "hono";
-import { bookPath, githubHeaders, repository } from "../path.ts";
-import { find as findBook } from "./find.ts";
-import { parse as parseChapters } from "./parse.ts";
+import { type DatasetEnv, read as readDataset } from "../../dataset/read.ts";
 
-export async function get(context: Context) {
+export async function get(context: Context<DatasetEnv>) {
   const slug = context.req.param("book");
   if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return context.json({ error: "Book not found" }, 404);
   }
 
-  const chapterParam = context.req.param("chapter");
-  const chapter = Number(chapterParam);
+  const chapter = context.req.param("chapter");
   if (
-    chapterParam !== undefined &&
-    (!/^[1-9]\d*$/.test(chapterParam) || !Number.isSafeInteger(chapter))
+    chapter !== undefined &&
+    (!/^[1-9]\d*$/.test(chapter) || !Number.isSafeInteger(Number(chapter)))
   ) {
     return context.json({ error: "Chapter not found" }, 404);
   }
 
   try {
-    const path = await findBook(slug);
-    if (!path) {
+    const assets = context.env?.ASSETS;
+    const origin = context.req.url;
+    const path = `/dataset/books/${slug}`;
+    if (chapter !== undefined) {
+      const text = await readDataset(assets, origin, `${path}/${chapter}.json`);
+      if (text) {
+        return context.json(text);
+      }
+    }
+
+    const chapters = await readDataset<number[]>(
+      assets,
+      origin,
+      `${path}/chapters.json`,
+    );
+    if (!chapters) {
       return context.json({ error: "Book not found" }, 404);
     }
-
-    const response = await fetch(`${repository}/contents/${path}`, {
-      headers: { ...githubHeaders, Accept: "application/vnd.github.raw+json" },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Bible dataset returned HTTP ${response.status}`);
+    if (chapter === undefined) {
+      return context.json(chapters);
     }
-
-    const chapters = parseChapters(await response.text());
-    if (chapterParam === undefined) {
-      return context.json([...chapters.keys()]);
+    if (chapters.includes(Number(chapter))) {
+      throw new Error("Missing chapter asset");
     }
-
-    const verses = chapters.get(chapter);
-    if (!verses) {
-      return context.json({ error: "Chapter not found" }, 404);
-    }
-
-    return context.json({
-      book: slug,
-      chapter,
-      language: bookPath.exec(path)?.[1] === "old" ? "he" : "grc",
-      verses: Array.from(verses, ([verse, words]) => ({
-        verse,
-        text: words.join(" "),
-      })),
-    });
+    return context.json({ error: "Chapter not found" }, 404);
   } catch {
     return context.json({ error: "Bible dataset unavailable" }, 502);
   }

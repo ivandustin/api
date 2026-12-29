@@ -1,4 +1,7 @@
 {
+  "files": {
+    "includes": ["**", "!!.generated"]
+  },
   "formatter": {
     "indentStyle": "space"
   }

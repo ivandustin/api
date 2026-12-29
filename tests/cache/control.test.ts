@@ -16,7 +16,8 @@ test("sets browser and edge cache lifetimes for GET and HEAD responses", async (
 
 test("sets both cache lifetimes on an existing R2 response", async () => {
   const cache = {
-    async get() {
+    async get(key: string) {
+      assert.equal(key, "/");
       return {
         body: '{"name":"Cached Bible API"}',
         customMetadata: { headers: '[["Content-Type","application/json"]]' },
@@ -24,7 +25,7 @@ test("sets both cache lifetimes on an existing R2 response", async () => {
     },
   } as unknown as R2Bucket;
 
-  const response = await app.request("/", {}, { CACHE: cache });
+  const response = await app.request("/?example=1", {}, { CACHE: cache });
 
   assert.deepEqual(await response.json(), { name: "Cached Bible API" });
   assert.equal(

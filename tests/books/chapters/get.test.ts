@@ -1,50 +1,27 @@
 import assert from "node:assert/strict";
-import { type TestContext, test } from "node:test";
+import { test } from "node:test";
 import app from "../../../src/index.ts";
+import { assets as datasetAssets } from "../../dataset/assets.ts";
 
-const header = "chapter,verse,word";
+const bindings = {
+  ASSETS: datasetAssets([
+    [
+      "old/01-genesis",
+      "3,1,אלהים\r\n1,1,בראשית\r\n1,3,יהי\r\n1,1,ברא\r\n1,3,אור\r\n",
+    ],
+    ["new/01-matthew", "1,1,ΒΙΒΛΟΣ\n1,1,ΓΕΝΕΣΕΩΣ\n"],
+  ]),
+};
 const genesis = "/books/genesis/chapters";
 
-function mockDataset(t: TestContext, csv: Response) {
-  return t.mock.method(
-    globalThis,
-    "fetch",
-    async (url: string, _options?: RequestInit) => {
-      if (url.endsWith("/git/trees/HEAD?recursive=1")) {
-        return Response.json({
-          tree: [
-            { path: "data/old/01-genesis.csv", type: "blob" },
-            { path: "data/new/01-matthew.csv", type: "blob" },
-          ],
-          truncated: false,
-        });
-      }
-
-      return csv;
-    },
-  );
-}
-
-test("GET /books/:book/chapters lists distinct source chapter numbers in row order", async (t) => {
-  mockDataset(
-    t,
-    new Response(`${header}\r\n3,1,אלהים\r\n1,1,בראשית\r\n3,2,יהי\r\n`),
-  );
-
-  const response = await app.request(genesis);
+test("GET /books/:book/chapters lists distinct source chapter numbers in row order", async () => {
+  const response = await app.request(genesis, {}, bindings);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), [3, 1]);
 });
 
-test("GET /books/:book/chapters/:chapter joins original Hebrew words and preserves verse numbers", async (t) => {
-  const fetchDataset = mockDataset(
-    t,
-    new Response(
-      `${header}\n1,1,בראשית\n1,3,יהי\n1,1,ברא\n2,1,אלהים\n1,3,אור\n`,
-    ),
-  );
-
-  const response = await app.request(`${genesis}/1`);
+test("GET /books/:book/chapters/:chapter joins original Hebrew words and preserves verse numbers", async () => {
+  const response = await app.request(`${genesis}/1`, {}, bindings);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     book: "genesis",
@@ -55,23 +32,10 @@ test("GET /books/:book/chapters/:chapter joins original Hebrew words and preserv
       { verse: 3, text: "יהי אור" },
     ],
   });
-  const [url, options] = fetchDataset.mock.calls[1].arguments;
-  assert.match(
-    String(url),
-    /^https:\/\/api\.github\.com\/repos\/ivandustin\/bible\/contents\/data\/old\/01-genesis\.csv$/,
-  );
-  const headers = new Headers(options?.headers);
-  assert.equal(headers.get("Accept"), "application/vnd.github.raw+json");
-  assert.equal(headers.get("Cache-Control"), null);
 });
 
-test("GET /books/matthew/chapters/1 reads the first New Testament file as Greek", async (t) => {
-  const fetchDataset = mockDataset(
-    t,
-    new Response(`${header}\n1,1,ΒΙΒΛΟΣ\n1,1,ΓΕΝΕΣΕΩΣ\n`),
-  );
-
-  const response = await app.request("/books/matthew/chapters/1");
+test("GET /books/matthew/chapters/1 serves the original Greek", async () => {
+  const response = await app.request("/books/matthew/chapters/1", {}, bindings);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     book: "matthew",
@@ -79,47 +43,50 @@ test("GET /books/matthew/chapters/1 reads the first New Testament file as Greek"
     language: "grc",
     verses: [{ verse: 1, text: "ΒΙΒΛΟΣ ΓΕΝΕΣΕΩΣ" }],
   });
-  assert.match(
-    String(fetchDataset.mock.calls[1].arguments[0]),
-    /\/data\/new\/01-matthew\.csv$/,
-  );
 });
 
-test("Malformed book and chapter parameters return 404 before fetching", async (t) => {
-  const fetchDataset = t.mock.method(globalThis, "fetch");
-
+test("Malformed book and chapter parameters return 404 before reading assets", async (t) => {
+  const fetch = t.mock.fn(async () => Response.json([]));
   for (const path of [
     "/books/INVALID/chapters",
     `${genesis}/0`,
     `${genesis}/1e0`,
     `${genesis}/9007199254740992`,
   ]) {
-    assert.equal((await app.request(path)).status, 404);
+    assert.equal(
+      (await app.request(path, {}, { ASSETS: { fetch } })).status,
+      404,
+    );
   }
-  assert.equal(fetchDataset.mock.callCount(), 0);
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
-test("A chapter missing from the source returns 404", async (t) => {
-  mockDataset(t, new Response(`${header}\n1,1,בראשית\n3,1,יהי\n`));
-
-  assert.equal((await app.request(`${genesis}/2`)).status, 404);
+test("A chapter missing from the source returns 404", async () => {
+  const response = await app.request(`${genesis}/2`, {}, bindings);
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Chapter not found" });
 });
 
-test("Unavailable or invalid source data returns 502", async (t) => {
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response(null, { status: 503 }),
-  );
-  assert.equal((await app.request(genesis)).status, 502);
-
-  t.mock.restoreAll();
-  mockDataset(t, new Response(`${header}\n1,1\n`));
-  assert.equal((await app.request(`${genesis}/1`)).status, 502);
+test("Unavailable or invalid assets return 502", async () => {
+  for (const ASSETS of [
+    { fetch: async () => new Response(null, { status: 503 }) },
+    { fetch: async () => new Response("invalid JSON") },
+    {
+      fetch: async (input: RequestInfo | URL) =>
+        String(input).endsWith("/chapters.json")
+          ? Response.json([1])
+          : new Response(null, { status: 404 }),
+    },
+  ]) {
+    assert.equal(
+      (await app.request(`${genesis}/1`, {}, { ASSETS })).status,
+      502,
+    );
+  }
 });
 
-test("Unknown book slugs return 404 without fetching a CSV", async (t) => {
-  const fetchDataset = mockDataset(t, new Response());
-  assert.equal((await app.request("/books/missing/chapters")).status, 404);
-  assert.equal(fetchDataset.mock.callCount(), 1);
+test("Unknown book slugs return 404", async () => {
+  const response = await app.request("/books/missing/chapters/1", {}, bindings);
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Book not found" });
 });

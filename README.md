@@ -19,7 +19,13 @@ curl -fsS http://localhost:8787/books/genesis/chapters/1
 
 To try translations, alignment, and lexicon entries locally, set `OPENAI` in an untracked `.dev.vars` file before starting the Worker.
 
-Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. Public GET responses with status 200 are cached by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule.
+## Deploy
+
+Run `npm run deploy` after setting the Worker secret with `npx wrangler secret put OPENAI` (or set the secret after the first deploy). Wrangler builds and uploads the generated Bible data as Worker static assets. Local development and deploys reuse `.generated/assets` whenever that directory exists.
+
+The build downloads the GitHub tarball at the revision in [src/dataset/revision.ts](src/dataset/revision.ts) and writes the book catalog, chapters, and word index to the ignored `.generated/assets` directory. To refresh the data, update the pinned Git commit, delete `.generated/assets`, and redeploy.
+
+Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. R2 caches successful public GET responses by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule. Clear affected R2 entries when deploying a new Bible snapshot so requests use the updated data.
 
 Successful GET and HEAD responses use `Cache-Control: public, max-age=60, s-maxage=31536000` for a 60-second browser TTL and a one-year shared-cache TTL. Responses without a cache policy follow [Cloudflare's default TTLs](https://developers.cloudflare.com/workers/cache/configuration/#response-headers). On an edge cache miss, the Worker still checks R2 for GET requests.
 
@@ -59,6 +65,6 @@ Successful GET and HEAD responses use `Cache-Control: public, max-age=60, s-maxa
 
 ### Data sources and errors
 
-On a cache miss, book, chapter, and lexicon routes use the latest default-branch data from the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books and chapters return HTTP 404. Failed dataset requests return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
+Book, chapter, and lexicon routes read the deployed snapshot of the [Bible source dataset](https://github.com/ivandustin/bible). Unknown books, chapters, and unattested words return HTTP 404. Dataset read failures return HTTP 502. [Google Research’s LinguaMeta dataset](https://github.com/google-research/url-nlp/blob/main/linguameta/linguameta.tsv) is licensed under [CC BY-SA 4.0](https://github.com/google-research/url-nlp/blob/main/linguameta/LICENSE).
 
 Run `npm run check` for Biome and TypeScript checks and `npm test` for route tests.

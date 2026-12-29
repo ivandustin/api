@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:dataset": "node scripts/dataset/build.ts",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "check": "biome check . && tsc --noEmit",

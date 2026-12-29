@@ -3,15 +3,17 @@ import { get as getChapters } from "./books/chapters/get.ts";
 import { get as getBooks } from "./books/get.ts";
 import { control as controlCache } from "./cache/control.ts";
 import { create as createCache } from "./cache/create.ts";
+import type { DatasetEnv } from "./dataset/read.ts";
 import { get as getAlignment } from "./languages/books/chapters/alignment/get.ts";
 import { get as getTranslation } from "./languages/books/chapters/get.ts";
 import { get as getLanguages } from "./languages/get.ts";
 import { get as getLexicon } from "./lexicon/get.ts";
 import type { OpenAIEnv } from "./openai/generate.ts";
 
-type WorkerEnv = {
-  Bindings: OpenAIEnv["Bindings"] & { CACHE?: R2Bucket };
-};
+type WorkerEnv = OpenAIEnv &
+  DatasetEnv & {
+    Bindings: { CACHE?: R2Bucket };
+  };
 
 const app = new Hono<WorkerEnv>();
 
