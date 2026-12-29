@@ -25,7 +25,7 @@ Run `npm run deploy` after setting the Worker secret with `npx wrangler secret p
 
 The build uses the pinned [Bible revision](scripts/bible/revision.ts) and [LinguaMeta revision](scripts/languages/revision.ts) to generate the book catalog, chapters, word index, and language catalog in the ignored `.generated/assets` directory. Delete `.generated/assets` before upgrading from a build without the language catalog or after changing either revision, then redeploy.
 
-Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create bible-api-cache` if it doesn't already exist. R2 caches successful public GET responses by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule. Clear affected R2 entries when refreshing either dataset so requests use the updated data.
+Wrangler uses local R2 storage during development. Before deploying, create the configured cache bucket with `npx wrangler r2 bucket create 88487fab-60c5-4a06-8efd-ce8f15ad719a` if it doesn't already exist. R2 caches successful public GET responses by endpoint path, ignoring query strings and headers. Cached objects stay in R2 until deleted or expired by a bucket lifecycle rule. Clear affected R2 entries when refreshing either dataset so requests use the updated data.
 
 Successful GET and HEAD responses use `Cache-Control: public, max-age=60, s-maxage=31536000` for a 60-second browser TTL and a one-year shared-cache TTL. Responses without a cache policy follow [Cloudflare's default TTLs](https://developers.cloudflare.com/workers/cache/configuration/#response-headers). On an edge cache miss, the Worker still checks R2 for GET requests.
 

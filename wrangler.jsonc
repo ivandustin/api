@@ -1,10 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "bible-api",
+  "name": "api",
   "workers_dev": true,
-  "routes": [
-    { "pattern": "api.bible.natureframework.com", "custom_domain": true }
-  ],
+  "routes": [{ "pattern": "api.natureframework.com", "custom_domain": true }],
   "main": "src/index.ts",
   "compatibility_date": "2026-12-21",
   "compatibility_flags": ["global_fetch_strictly_public"],
@@ -23,7 +21,7 @@
   "r2_buckets": [
     {
       "binding": "CACHE",
-      "bucket_name": "bible-api-cache"
+      "bucket_name": "88487fab-60c5-4a06-8efd-ce8f15ad719a"
     }
   ],
   "vars": {
